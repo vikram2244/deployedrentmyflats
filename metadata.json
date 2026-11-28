@@ -1,0 +1,6 @@
+{
+  "name": "VTB Buildings",
+  "description": "Discover, compare, and enquire about curated residential flats for sale and rent across India, or list your own flat directly on VTB Buildings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

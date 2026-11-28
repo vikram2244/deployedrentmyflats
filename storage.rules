@@ -1,0 +1,60 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('^image/(jpeg|png|webp)$');
+    }
+
+    // Listing photographs uploaded by verified owners under their UID folder
+    match /listings/{ownerUid}/{listingId}/{fileName} {
+      allow read: if true;
+      allow write: if isVerified()
+        && request.auth.uid == ownerUid
+        && isValidImageUpload();
+      allow delete: if isVerified() && request.auth.uid == ownerUid;
+    }
+
+    // User profile avatars uploaded under the user's own UID
+    match /profiles/{uid}/{fileName} {
+      allow read: if true;
+      allow write: if isVerified()
+        && request.auth.uid == uid
+        && isValidImageUpload();
+      allow delete: if isVerified() && request.auth.uid == uid;
+    }
+
+    // Site-wide CMS media assets uploaded by verified administrators (scoped by uploader UID)
+    match /site-media/{uploaderUid}/{fileName} {
+      allow read: if true;
+      allow write: if isVerified()
+        && request.auth.uid == uploaderUid
+        && isValidImageUpload();
+      allow delete: if isVerified() && request.auth.uid == uploaderUid;
+    }
+
+    // Flat review photographs uploaded by verified users under their own UID folder
+    match /reviews/{uid}/{fileName} {
+      allow read: if true;
+      allow write: if isVerified()
+        && request.auth.uid == uid
+        && isValidImageUpload();
+      allow delete: if isVerified() && request.auth.uid == uid;
+    }
+
+    // Default deny everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
